@@ -14,7 +14,7 @@ nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}nav button{font:inher
 nav button.on{background:var(--ink);color:var(--ivory)}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}.kpi{background:#fff;border:1px solid var(--line);padding:14px 16px}
 .kpi b{display:block;font-family:"Cormorant Garamond",serif;font-size:32px;line-height:1.1}.kpi span{font-size:13px;color:#6d6866}
-.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:20px}#map{height:620px;border:1px solid var(--line);background:#eee}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:start}#map .leaflet-tile-pane{filter:grayscale(1) sepia(.15) brightness(1.04)}#tours{max-height:620px;overflow-y:auto}.lab{background:#221F20;color:#F7F4EE;font:600 12px Jost;padding:4px 8px;white-space:nowrap;display:inline-block;transform:translate(-50%,-50%)}#map{height:620px;border:1px solid var(--line);background:#eee}
 .tour{background:#fff;border:1px solid var(--line);margin-bottom:14px}.tour>div.h{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .dot{width:14px;height:14px;border-radius:50%;flex:none}.tour .h .m{margin-left:auto;text-align:right;font-size:13px;color:#6d6866}
 .stop{display:grid;grid-template-columns:28px 1fr auto;gap:10px;padding:10px 14px;border-bottom:1px solid #f0ebe2;align-items:start}
@@ -32,7 +32,7 @@ input,select{font:inherit;padding:6px 8px;border:1px solid var(--line);backgroun
 dialog{border:1px solid var(--ink);max-width:520px;width:92%;padding:22px}dialog textarea{width:100%;height:170px;font:14px Jost;border:1px solid var(--line);padding:10px}
 .sec{display:none}.sec.on{display:block}
 footer{text-align:center;font-size:12px;color:#6d6866;padding:20px}
-@media(max-width:900px){.grid{grid-template-columns:1fr}#map{height:380px}.kpis{grid-template-columns:repeat(2,1fr)}header{padding:14px}header .t{margin-left:0;text-align:left}h1{font-size:24px}.wrapt{overflow-x:auto}}
+@media(max-width:900px){#map .leaflet-tile-pane{filter:grayscale(1) sepia(.15) brightness(1.04)}#tours{max-height:none}.grid{grid-template-columns:1fr}#map{height:380px}.kpis{grid-template-columns:repeat(2,1fr)}header{padding:14px}header .t{margin-left:0;text-align:left}h1{font-size:24px}.wrapt{overflow-x:auto}}
 </style></head><body>
 <header><img src="logo.svg" alt="Lachaume, Maître fleuriste depuis 1845"><div><h1>Livraisons des fleurs fraîches</h1><div class="muted">Atelier · 103 rue du Faubourg Saint-Honoré, 75008 Paris</div></div>
 <div class="t"><div id="today" style="font-family:'Cormorant Garamond',serif;font-size:20px"></div><div class="muted">Paris · Neuilly-sur-Seine · Boulogne</div></div></header>
@@ -119,13 +119,13 @@ function km(t){let p=SHOP,s=0;O.filter(o=>o.t==t).forEach(o=>{s+=hv(p,o.ll);p=o.
 const fr=new Intl.DateTimeFormat("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 document.getElementById("today").textContent=fr.format(new Date()).replace(/^./,c=>c.toUpperCase());
 const map=L.map("map",{scrollWheelZoom:false}).setView([48.862,2.30],13);
-L.tileLayer("https://{s}.basemap.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",{attribution:"© OpenStreetMap © CARTO",maxZoom:19}).addTo(map);
-L.marker(SHOP,{icon:L.divIcon({html:'<div style="background:#221F20;color:#F7F4EE;font:600 12px Jost;padding:4px 8px;white-space:nowrap">Atelier Lachaume</div>',className:"",iconAnchor:[50,12]})}).addTo(map);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© contributeurs OpenStreetMap",maxZoom:19}).addTo(map);
+L.marker(SHOP,{icon:L.divIcon({html:'<span class="lab">Atelier</span>',className:"",iconSize:[0,0]}),zIndexOffset:1000}).addTo(map);
 const MK={};
 TOURS.forEach(T=>{const pts=[SHOP];O.filter(o=>o.t==T.id).forEach((o,i)=>{pts.push(o.ll);
 MK[o.k]=L.circleMarker(o.ll,{radius:9,color:"#fff",weight:2,fillColor:T.c,fillOpacity:1}).addTo(map).bindPopup(`<b>${o.k} · ${o.p}</b><br>${o.ad}<br>${o.cr}`)});pts.push(SHOP);
 L.polyline(pts,{color:T.c,weight:2.5,opacity:.7,dashArray:"6 6"}).addTo(map)});
-map.fitBounds(O.map(o=>o.ll).concat([SHOP]),{padding:[20,20]});
+map.fitBounds(O.map(o=>o.ll).concat([SHOP]),{padding:[10,10]});
 function msg(o){const s=S[o.k]||0,T=TOURS.find(t=>t.id==o.t);const base=`Bonjour ${o.pr},\n\n`;
 const m=[`votre création « ${o.p} » est prête à l'atelier Lachaume. Elle vous sera livrée aujourd'hui entre ${o.cr}, ${o.ad}.`,
 `votre création « ${o.p} » vient de quitter l'atelier en ${T.v=="velo"?"vélo cargo":"scooter"}. Arrivée prévue entre ${o.cr}.`,

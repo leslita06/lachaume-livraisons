@@ -1,0 +1,162 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lachaume · Livraisons du jour</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--ink:#221F20;--ivory:#F7F4EE;--gold:#A8875A;--line:#E3DCCF}
+*{box-sizing:border-box}body{margin:0;background:var(--ivory);color:var(--ink);font:15px/1.5 Jost,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:18px 28px;display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+header img{height:54px}header .t{margin-left:auto;text-align:right}
+h1,h2,h3{font-family:"Cormorant Garamond",serif;font-weight:600;margin:0}h1{font-size:28px}h2{font-size:26px;margin-bottom:12px}h3{font-size:20px}
+.muted{color:#6d6866;font-size:13px}.gold{color:var(--gold)}
+main{max-width:1320px;margin:0 auto;padding:24px 20px 60px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}nav button{font:inherit;border:1px solid var(--ink);background:transparent;padding:8px 16px;cursor:pointer;letter-spacing:.04em}
+nav button.on{background:var(--ink);color:var(--ivory)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}.kpi{background:#fff;border:1px solid var(--line);padding:14px 16px}
+.kpi b{display:block;font-family:"Cormorant Garamond",serif;font-size:32px;line-height:1.1}.kpi span{font-size:13px;color:#6d6866}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:20px}#map{height:620px;border:1px solid var(--line);background:#eee}
+.tour{background:#fff;border:1px solid var(--line);margin-bottom:14px}.tour>div.h{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}.tour .h .m{margin-left:auto;text-align:right;font-size:13px;color:#6d6866}
+.stop{display:grid;grid-template-columns:28px 1fr auto;gap:10px;padding:10px 14px;border-bottom:1px solid #f0ebe2;align-items:start}
+.n{width:26px;height:26px;border-radius:50%;border:1px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:12px}
+.st{font-size:12px;border:none;padding:5px 10px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.s0{background:#ECE6DA}.s1{background:#E9D9BE}.s2{background:#221F20;color:#F7F4EE}.s3{background:#C7563F;color:#fff}
+.acts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.acts button,.acts label{font:12px Jost;border:1px solid var(--line);background:var(--ivory);padding:4px 8px;cursor:pointer}
+.acts img{height:38px;border:1px solid var(--line)}
+.tag{display:inline-block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--gold);color:var(--gold);padding:1px 6px;margin-left:6px}
+.hyp{background:#fff;border-left:3px solid var(--gold);padding:10px 14px;font-size:13px;margin:14px 0}
+.card{background:#fff;border:1px solid var(--line);padding:20px;margin-bottom:16px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}th{font-weight:500;background:var(--ivory)}
+input,select{font:inherit;padding:6px 8px;border:1px solid var(--line);background:#fff;max-width:100%}
+.res{font-family:"Cormorant Garamond",serif;font-size:24px;margin-top:10px}
+dialog{border:1px solid var(--ink);max-width:520px;width:92%;padding:22px}dialog textarea{width:100%;height:170px;font:14px Jost;border:1px solid var(--line);padding:10px}
+.sec{display:none}.sec.on{display:block}
+footer{text-align:center;font-size:12px;color:#6d6866;padding:20px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}#map{height:380px}.kpis{grid-template-columns:repeat(2,1fr)}header{padding:14px}header .t{margin-left:0;text-align:left}h1{font-size:24px}.wrapt{overflow-x:auto}}
+</style></head><body>
+<header><img src="logo.svg" alt="Lachaume, Maître fleuriste depuis 1845"><div><h1>Livraisons des fleurs fraîches</h1><div class="muted">Atelier · 103 rue du Faubourg Saint-Honoré, 75008 Paris</div></div>
+<div class="t"><div id="today" style="font-family:'Cormorant Garamond',serif;font-size:20px"></div><div class="muted">Paris · Neuilly-sur-Seine · Boulogne</div></div></header>
+<main>
+<nav><button class="on" data-s="jour">Tournées du jour</button><button data-s="regles">Date de livraison</button><button data-s="pics">Saint-Valentin &amp; Fête des mères</button><button data-s="couts">Coûts</button></nav>
+
+<section id="jour" class="sec on">
+<div class="kpis" id="kpis"></div>
+<div class="hyp"><b>Hypothèses de travail :</b> commandes, prénoms et numéros sont fictifs ; adresses données par rue seulement. Distances = vol d'oiseau × 1,3 (estimation). Les statuts et photos sont gardés sur cet appareil.</div>
+<div class="grid"><div id="map"></div><div id="tours"></div></div>
+</section>
+
+<section id="regles" class="sec"><div class="card"><h2>Quand la commande sera-t-elle livrée ?</h2>
+<p class="muted">Règle publiée par la maison (maisonlachaume.com) : fleurs fraîches livrées à Paris, Neuilly-sur-Seine et Boulogne, du mardi au vendredi, dès le lendemain pour une commande passée avant midi.</p>
+<p><label>Commande passée le <input type="date" id="cd"></label> <label>à <input type="time" id="ch" value="10:30"></label></p>
+<div class="res" id="cr"></div><p class="muted" id="cx"></p></div>
+<div class="card wrapt"><h3>Le calendrier en un coup d'œil</h3><table><tr><th>Commande passée</th><th>Avant midi</th><th>Après midi</th></tr>
+<tr><td>Lundi</td><td>Mardi</td><td>Mercredi</td></tr><tr><td>Mardi</td><td>Mercredi</td><td>Jeudi</td></tr><tr><td>Mercredi</td><td>Jeudi</td><td>Vendredi</td></tr>
+<tr><td>Jeudi</td><td>Vendredi</td><td>Mardi suivant</td></tr><tr><td>Vendredi, samedi, dimanche</td><td>Mardi suivant</td><td>Mardi suivant</td></tr></table>
+<p class="muted">Hors zone (fleurs fraîches) : pas de livraison ; proposer le blé, les fleurs séchées ou éternelles, expédiées en 5 à 7 jours ouvrés avec numéro de suivi.</p></div></section>
+
+<section id="pics" class="sec">
+<div class="card"><h2>Saint-Valentin · dimanche 14 février 2027</h2>
+<p>Le 14 tombe un dimanche, jour sans livraison : tout se joue du <b>mardi 9 au vendredi 12 février</b>. Dernière commande livrable le 12 : <b>jeudi 11 février avant midi</b>.</p>
+<div class="wrapt"><table><tr><th>Date</th><th>Volume <span class="tag">hypothèse</span></th><th>Coursiers</th><th>Mesures</th></tr>
+<tr><td>Lun 1er fév.</td><td>—</td><td>—</td><td>Réserver 2 coursiers de renfort et 1 scooter ; message aux clients : « commandez avant le jeudi 11 à midi »</td></tr>
+<tr><td>Mar 9 – mer 10</td><td>× 1,5 un jour normal</td><td>3 + 1</td><td>Créneau du soir ajouté (17 h – 19 h)</td></tr>
+<tr><td>Jeu 11</td><td>× 2,5</td><td>3 + 2</td><td>Préparation dès 6 h 30, chargement par tournée la veille au soir</td></tr>
+<tr><td>Ven 12</td><td>× 4</td><td>3 + 3</td><td>Deux vagues par coursier (matin / après-midi), retour atelier entre les deux ; un préparateur dédié aux absents</td></tr></table></div></div>
+<div class="card"><h2>Fête des mères · dimanche 30 mai 2027</h2>
+<p>Également un dimanche : livraisons du <b>mardi 25 au vendredi 28 mai</b>, dernière commande livrable le 28 : <b>jeudi 27 mai avant midi</b>.</p>
+<div class="wrapt"><table><tr><th>Date</th><th>Volume <span class="tag">hypothèse</span></th><th>Coursiers</th><th>Mesures</th></tr>
+<tr><td>Lun 10 mai</td><td>—</td><td>—</td><td>Réserver les renforts, commande des fleurs auprès des grossistes ajustée</td></tr>
+<tr><td>Mar 25 – mer 26</td><td>× 1,5</td><td>3 + 1</td><td>Proposer la livraison anticipée (« livrée mercredi, fraîche dimanche »)</td></tr>
+<tr><td>Jeu 27</td><td>× 2</td><td>3 + 1</td><td>Créneau du soir ajouté</td></tr>
+<tr><td>Ven 28</td><td>× 3</td><td>3 + 2</td><td>Deux vagues par coursier ; tournées scooter pour Neuilly et Boulogne</td></tr></table></div></div>
+<div class="hyp">Multiplicateurs de volume et nombre de renforts : <b>hypothèses à confirmer</b> sur les ventes réelles des années passées.</div></section>
+
+<section id="couts" class="sec"><div class="card"><h2>Coût d'une livraison</h2>
+<p class="muted">Toutes les valeurs ci-dessous sont des <b>hypothèses</b> à remplacer par les tarifs réels (coursiers salariés ou prestataire). Montants HT.</p>
+<div class="wrapt"><table id="ct"></table></div><div class="res" id="cres"></div></div></section>
+</main>
+<dialog id="dlg"><h3>Message de suivi au client</h3><p class="muted" id="dlgto"></p><textarea id="dlgtx"></textarea>
+<div class="acts"><button id="cp">Copier le message</button><button onclick="dlg.close()">Fermer</button></div><p class="muted">Rien n'est envoyé automatiquement : le message se colle dans le SMS ou l'e-mail.</p></dialog>
+<footer>Maison Lachaume · Maître fleuriste depuis 1845 · Outil interne de livraison</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const SHOP=[48.8727,2.3155];
+const TOURS=[
+{id:"A",nom:"Tournée A · vélo cargo",zone:"Centre et rive gauche",c:"#A8875A",v:"velo"},
+{id:"B",nom:"Tournée B · vélo cargo",zone:"Ouest parisien",c:"#221F20",v:"velo"},
+{id:"C",nom:"Tournée C · scooter",zone:"17e, Neuilly, Boulogne",c:"#7C8C6A",v:"scooter"}];
+const O=[
+["A","9 h – 12 h","Rue Saint-Honoré, 75001","Les Roses",75,"Claire",48.8640,2.3350],
+["A","9 h – 12 h","Rue de Rivoli, 75001","Bouquet Blanc",100,"Paul",48.8606,2.3376],
+["A","9 h – 12 h","Place des Vosges, 75004","Magie d'Hiver",175,"Inès",48.8556,2.3655],
+["A","12 h – 15 h","Rue Oberkampf, 75011","Les Roses",75,"Hugo",48.8650,2.3770],
+["A","12 h – 15 h","Rue des Martyrs, 75009","Bouquet Blanc",100,"Sophie",48.8800,2.3400],
+["A","15 h – 19 h","Boulevard Saint-Germain, 75006","Magie d'Hiver",175,"Louis",48.8530,2.3330],
+["A","15 h – 19 h","Rue de Sèvres, 75006","Les Roses",75,"Emma",48.8490,2.3250],
+["A","15 h – 19 h","Rue du Bac, 75007","Bouquet Blanc",100,"Jeanne",48.8545,2.3255],
+["B","9 h – 12 h","Avenue Montaigne, 75008","Magie d'Hiver",175,"Marc",48.8665,2.3045],
+["B","9 h – 12 h","Rue de Grenelle, 75007","Les Roses",75,"Alice",48.8570,2.3150],
+["B","9 h – 12 h","Rue Cler, 75007","Bouquet Blanc",100,"Thomas",48.8560,2.3060],
+["B","12 h – 15 h","Rue de Vaugirard, 75015","Les Roses",75,"Léa",48.8430,2.3000],
+["B","12 h – 15 h","Rue de Passy, 75016","Magie d'Hiver",175,"Camille",48.8575,2.2800],
+["B","15 h – 19 h","Avenue Victor-Hugo, 75016","Bouquet Blanc",100,"Julien",48.8690,2.2855],
+["B","15 h – 19 h","Avenue Foch, 75016","Les Roses",75,"Margaux",48.8720,2.2830],
+["B","15 h – 19 h","Avenue Kléber, 75016","Bouquet Blanc",100,"Antoine",48.8695,2.2930],
+["C","9 h – 12 h","Avenue de Wagram, 75017","Les Roses",75,"Chloé",48.8800,2.2990],
+["C","9 h – 12 h","Rue de Lévis, 75017","Bouquet Blanc",100,"Nicolas",48.8840,2.3110],
+["C","12 h – 15 h","Avenue Charles-de-Gaulle, Neuilly-sur-Seine","Magie d'Hiver",175,"Anne",48.8830,2.2690],
+["C","12 h – 15 h","Rue de Chézy, Neuilly-sur-Seine","Les Roses",75,"Victor",48.8850,2.2680],
+["C","12 h – 15 h","Boulevard Victor-Hugo, Neuilly-sur-Seine","Bouquet Blanc",100,"Lucie",48.8870,2.2600],
+["C","15 h – 19 h","Route de la Reine, Boulogne-Billancourt","Magie d'Hiver",175,"Pierre",48.8410,2.2450],
+["C","15 h – 19 h","Avenue Jean-Baptiste-Clément, Boulogne-Billancourt","Les Roses",75,"Manon",48.8400,2.2400],
+["C","15 h – 19 h","Rue de Silly, Boulogne-Billancourt","Bouquet Blanc",100,"Élise",48.8350,2.2380]
+].map((o,i)=>({k:"L"+(101+i),t:o[0],cr:o[1],ad:o[2],p:o[3],px:o[4],pr:o[5],ll:[o[6],o[7]]}));
+const ST=["Préparée","Partie","Livrée","Absent"];
+const S=JSON.parse(localStorage.getItem("lch_st")||"{}"),PH=JSON.parse(localStorage.getItem("lch_ph")||"{}");
+const save=()=>{localStorage.setItem("lch_st",JSON.stringify(S));try{localStorage.setItem("lch_ph",JSON.stringify(PH))}catch(e){alert("Mémoire de l'appareil pleine : photo non gardée.")}};
+const hv=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+function km(t){let p=SHOP,s=0;O.filter(o=>o.t==t).forEach(o=>{s+=hv(p,o.ll);p=o.ll});return (s+hv(p,SHOP))*1.3}
+const fr=new Intl.DateTimeFormat("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+document.getElementById("today").textContent=fr.format(new Date()).replace(/^./,c=>c.toUpperCase());
+const map=L.map("map",{scrollWheelZoom:false}).setView([48.862,2.30],13);
+L.tileLayer("https://{s}.basemap.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",{attribution:"© OpenStreetMap © CARTO",maxZoom:19}).addTo(map);
+L.marker(SHOP,{icon:L.divIcon({html:'<div style="background:#221F20;color:#F7F4EE;font:600 12px Jost;padding:4px 8px;white-space:nowrap">Atelier Lachaume</div>',className:"",iconAnchor:[50,12]})}).addTo(map);
+const MK={};
+TOURS.forEach(T=>{const pts=[SHOP];O.filter(o=>o.t==T.id).forEach((o,i)=>{pts.push(o.ll);
+MK[o.k]=L.circleMarker(o.ll,{radius:9,color:"#fff",weight:2,fillColor:T.c,fillOpacity:1}).addTo(map).bindPopup(`<b>${o.k} · ${o.p}</b><br>${o.ad}<br>${o.cr}`)});pts.push(SHOP);
+L.polyline(pts,{color:T.c,weight:2.5,opacity:.7,dashArray:"6 6"}).addTo(map)});
+map.fitBounds(O.map(o=>o.ll).concat([SHOP]),{padding:[20,20]});
+function msg(o){const s=S[o.k]||0,T=TOURS.find(t=>t.id==o.t);const base=`Bonjour ${o.pr},\n\n`;
+const m=[`votre création « ${o.p} » est prête à l'atelier Lachaume. Elle vous sera livrée aujourd'hui entre ${o.cr}, ${o.ad}.`,
+`votre création « ${o.p} » vient de quitter l'atelier en ${T.v=="velo"?"vélo cargo":"scooter"}. Arrivée prévue entre ${o.cr}.`,
+`votre création « ${o.p} » a été remise ce jour. Nous vous conseillons de recouper les tiges et de changer l'eau tous les deux jours.`,
+`notre coursier s'est présenté ${o.ad} sans pouvoir vous remettre « ${o.p} ». Répondez à ce message pour convenir d'une nouvelle remise ; vos fleurs sont gardées au frais à l'atelier.`][s];
+return base+m[0].toUpperCase()+m.slice(1)+`\n\nMaison Lachaume · 01 42 60 59 74 · contact@lachaume.com\nRéf. ${o.k}`}
+function render(){let h="";const done=O.filter(o=>S[o.k]==2).length,abs=O.filter(o=>S[o.k]==3).length,tk=TOURS.reduce((a,T)=>a+km(T.id),0);
+document.getElementById("kpis").innerHTML=`<div class="kpi"><b>${O.length}</b><span>commandes du jour <span class="tag">hyp.</span></span></div><div class="kpi"><b>3</b><span>tournées · 2 vélos cargo, 1 scooter</span></div><div class="kpi"><b>${done} / ${O.length}</b><span>livrées · ${abs} absent${abs>1?"s":""}</span></div><div class="kpi"><b>${tk.toFixed(0)} km</b><span>au total, estimés</span></div>`;
+TOURS.forEach(T=>{const os=O.filter(o=>o.t==T.id);h+=`<div class="tour"><div class="h"><span class="dot" style="background:${T.c}"></span><div><h3>${T.nom}</h3><div class="muted">${T.zone}</div></div><div class="m">${os.length} arrêts<br>≈ ${km(T.id).toFixed(1)} km</div></div>`;
+os.forEach((o,i)=>{const s=S[o.k]||0;h+=`<div class="stop"><div class="n">${i+1}</div><div><b>${o.p}</b> <span class="muted">· ${o.k} · ${o.pr}</span><br><span class="muted">${o.ad} · ${o.cr}</span>
+<div class="acts"><button onclick="sm('${o.k}')">Message au client</button><label>Photo de remise<input type="file" accept="image/*" capture="environment" hidden onchange="ph(event,'${o.k}')"></label>${PH[o.k]?`<img src="${PH[o.k]}" alt="preuve">`:""}<button onclick="map.setView([${o.ll}],16);MK['${o.k}'].openPopup();document.getElementById('map').scrollIntoView({behavior:'smooth'})">Carte</button></div></div>
+<button class="st s${s}" onclick="cy('${o.k}')" title="Changer le statut">${ST[s]}</button></div>`});h+="</div>"});
+document.getElementById("tours").innerHTML=h;
+O.forEach(o=>MK[o.k].setStyle({fillOpacity:S[o.k]==2?.35:1,color:S[o.k]==3?"#C7563F":"#fff"}))}
+function cy(k){S[k]=((S[k]||0)+1)%4;if(S[k]==2&&!PH[k])setTimeout(()=>alert("Livrée : pensez à la photo de remise (preuve)."),50);save();render()}
+function ph(e,k){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas"),w=480,sc=w/im.width;c.width=w;c.height=im.height*sc;c.getContext("2d").drawImage(im,0,0,c.width,c.height);PH[k]=c.toDataURL("image/jpeg",.6);save();render()};im.src=r.result};r.readAsDataURL(f)}
+const dlg=document.getElementById("dlg");
+function sm(k){const o=O.find(x=>x.k==k);document.getElementById("dlgto").textContent=`${o.pr} · statut : ${ST[S[k]||0]}`;document.getElementById("dlgtx").value=msg(o);dlg.showModal()}
+document.getElementById("cp").onclick=()=>{const t=document.getElementById("dlgtx");t.select();navigator.clipboard&&navigator.clipboard.writeText(t.value);document.getElementById("cp").textContent="Copié ✓"};
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button,.sec").forEach(x=>x.classList.remove("on"));b.classList.add("on");document.getElementById(b.dataset.s).classList.add("on");if(b.dataset.s=="jour")map.invalidateSize()});
+// règle de date
+const cd=document.getElementById("cd");cd.valueAsDate=new Date();
+function rule(){const v=cd.value;if(!v)return;const [y,m,dd]=v.split("-").map(Number);const h=document.getElementById("ch").value||"00:00";let x=new Date(y,m-1,dd+1);
+if(h>="12:00")x.setDate(x.getDate()+1);while(![2,3,4,5].includes(x.getDay()))x.setDate(x.getDate()+1);
+document.getElementById("cr").textContent="Livraison au plus tôt : "+fr.format(x);
+document.getElementById("cx").textContent=(h<"12:00"?"Commande avant midi : ":"Commande après midi : traitée comme reçue le lendemain ; ")+"livraisons du mardi au vendredi uniquement."}
+cd.oninput=rule;document.getElementById("ch").oninput=rule;rule();
+// coûts
+const P=[["Coût horaire d'un coursier vélo cargo (€ HT)",22],["Coût horaire d'un coursier scooter (€ HT)",24],["Heures par tournée",7],["Coût par km du scooter (carburant, entretien, € HT)",0.15],["Location vélo cargo par jour (€ HT)",25],["Emballage et étiquette par commande (€ HT)",3]];
+const ct=document.getElementById("ct");ct.innerHTML="<tr><th>Poste</th><th>Valeur <span class='tag'>hypothèse</span></th></tr>"+P.map((p,i)=>`<tr><td>${p[0]}</td><td><input type="number" step="0.01" value="${p[1]}" id="p${i}" style="width:110px"></td></tr>`).join("");
+function cost(){const g=i=>+document.getElementById("p"+i).value||0;const tot=2*(g(0)*g(2)+g(4))+g(1)*g(2)+g(3)*km("C")+g(5)*O.length;
+document.getElementById("cres").innerHTML=`Journée de ${O.length} livraisons : ${tot.toFixed(0)} € HT, soit <span class="gold">${(tot/O.length).toFixed(2).replace(".",",")} € HT par livraison</span>`}
+ct.oninput=cost;cost();render();
+</script></body></html>
